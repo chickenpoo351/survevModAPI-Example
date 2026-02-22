@@ -1,33 +1,34 @@
 const modAPI = window.survevModAPI
 
 let funModeEnabled = false;
-
+// yea I know you dont need an external host but I dont feel like
+// using my brain juices to set that up for this... so github pages for the win!
 const sounds = {
     kill: [
-        'player-kill-sounds/kill1.mp3',
-        "player-kill-sounds/kill2.mp3",
-        'player-kill-sounds/kill3.mp3',
-        'player-kill-sounds/kill4.mp3',
-        'player-kill-sounds/kill5.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-sounds/kill1.mp3',
+        "https://chickenpoo351.github.io/survevModAPI-Example/player-kill-sounds/kill2.mp3",
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-sounds/kill3.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-sounds/kill4.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-sounds/kill5.mp3',
     ],
     death: [
-        'player-death-sounds/death1.mp3',
-        'player-death-sounds/death2.mp3',
-        'player-death-sounds/death3.mp3',
-        'player-death-sounds/death4.mp3',
-        'player-death-sounds/death5.mp3',
-        'player-death-sounds/death6.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-death-sounds/death1.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-death-sounds/death2.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-death-sounds/death3.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-death-sounds/death4.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-death-sounds/death5.mp3',
+        'https://chickenpoo351.github.io/survevModAPI-Example/player-death-sounds/death6.mp3',
     ]
 }
 
 const killImages = [
-    'player-kill-effects/kill1.gif',
-    'player-kill-effects/kill2.gif',
-    'player-kill-effects/kill3.gif',
-    'player-kill-effects/kill4.gif',
-    'player-kill-effects/kill5.gif',
-    'player-kill-effects/kill6.gif',
-    'player-kill-effects/kill7.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill1.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill2.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill3.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill4.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill5.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill6.gif',
+    'https://chickenpoo351.github.io/survevModAPI-Example/player-kill-effects/kill7.gif',
 ]
 
 function playRandomSound(type) {
@@ -48,6 +49,23 @@ function showRandomKillImage() {
     img.style.zIndex = 9999;
     img.style.maxWidth = "200px";
     img.style.pointerEvents = "none";
+    document.body.appendChild(img);
+    setTimeout(() => img.remove(), 2000);
+}
+
+function showDeathImage() {
+    const index = Math.floor(Math.random() * killImages.length);
+    const img = document.createElement("img");
+    img.src = killImages[index];
+    img.style.position = "fixed";
+    img.style.top = "5%";
+    img.style.left = "5%";
+    img.style.width = "90%";
+    img.style.height = "90%";
+    img.style.objectFit = "contain";
+    img.style.zIndex = "99999";
+    img.style.pointerEvents = "none";
+    img.style.borderRadius = "12px";
     document.body.appendChild(img);
     setTimeout(() => img.remove(), 2000);
 }
@@ -94,7 +112,7 @@ let settingUINodes = [];
 const checkBoxModHeader = createSectionHeader('Chicken\'s Client Options');
 settingUINodes.push(checkBoxModHeader);
 
-const funmodeToggle = createUIToggle('funmode-checkbox', 'Fun Mode (warning: very cringe :p)');
+const funmodeToggle = createUIToggle('funmode-checkbox', 'Fun Mode (warning: very cringe and it doesnt even have good memes :p)');
 const funmodeToggleDiv = funmodeToggle.tempUIToggleCreation;
 const funmodeCheckBox = funmodeToggle.tempCheckBox;
 settingUINodes.push(funmodeToggleDiv);
@@ -137,20 +155,26 @@ function ensureWeapon(container, weaponType) {
     }
 }
 
+let killAmount = 0;
+
 modAPI.onLocalPlayerKill(() => {
+    const kills = modAPI.getLocalPlayerKills();
     const weapon = modAPI.getLocalPlayerCurrentEquippedWeapon();
+    const oldKillAmount = killAmount;
+    killAmount = kills.totalKills;
 
     ensureWeapon(sessionStats, weapon.weaponType);
     ensureWeapon(lifetimeStats, weapon.weaponType);
     sessionStats[weapon.weaponType].kills++;
     lifetimeStats[weapon.weaponType].kills++;
-    if (funModeEnabled) {
+    if (!funModeEnabled) return;
+    if (killAmount > oldKillAmount) {
         playRandomSound('kill');
         showRandomKillImage();
     }
 });
 
-modAPI.onLocalPlayerWeaponAmmoUse(() => {
+modAPI.onLocalPlayerWeaponAmmoUsed(() => {
     const data = modAPI.getLocalPlayerWeaponAmmoUsed();
 
     ensureWeapon(sessionStats, data.weaponType);
@@ -167,6 +191,7 @@ function saveLifetimeStats() {
 }
 
 modAPI.onGameEnd(() => {
+    killAmount = 0;
     saveLifetimeStats();
 });
 
@@ -177,6 +202,7 @@ modAPI.onGameStart(() => {
 modAPI.onLocalPlayerDeath(() => {
     if (funModeEnabled) {
         playRandomSound('death');
+        showDeathImage();
     }
     console.log('you better be working')
 })
