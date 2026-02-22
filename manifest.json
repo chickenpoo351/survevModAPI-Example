@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "chickenPoo's survevModAPI example! :D",
+  "version": "1.0.0",
+  "description": "An example mod to show the capabilities of the survevModAPI.",
+  "permissions": [],
+  "host_permissions": [
+    "*://*.survev.io/*",
+    "http://127.0.0.1:3000/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.survev.io/*",
+        "http://127.0.0.1:3000/*"
+      ],
+      "js": [
+        "loader.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "player-death-sounds/*",
+        "player-kill-effects/*",
+        "player-kill-sounds/*",
+        "test.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

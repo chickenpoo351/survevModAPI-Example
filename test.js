@@ -1,0 +1,182 @@
+const modAPI = window.survevModAPI
+
+let funModeEnabled = false;
+
+const sounds = {
+    kill: [
+        'player-kill-sounds/kill1.mp3',
+        "player-kill-sounds/kill2.mp3",
+        'player-kill-sounds/kill3.mp3',
+        'player-kill-sounds/kill4.mp3',
+        'player-kill-sounds/kill5.mp3',
+    ],
+    death: [
+        'player-death-sounds/death1.mp3',
+        'player-death-sounds/death2.mp3',
+        'player-death-sounds/death3.mp3',
+        'player-death-sounds/death4.mp3',
+        'player-death-sounds/death5.mp3',
+        'player-death-sounds/death6.mp3',
+    ]
+}
+
+const killImages = [
+    'player-kill-effects/kill1.gif',
+    'player-kill-effects/kill2.gif',
+    'player-kill-effects/kill3.gif',
+    'player-kill-effects/kill4.gif',
+    'player-kill-effects/kill5.gif',
+    'player-kill-effects/kill6.gif',
+    'player-kill-effects/kill7.gif',
+]
+
+function playRandomSound(type) {
+    const pool = sounds[type];
+    if (!pool || pool.length === 0) return;
+    const index = Math.floor(Math.random() * pool.length);
+    const audio = new Audio(pool[index]);
+    audio.play();
+}
+
+function showRandomKillImage() {
+    const index = Math.floor(Math.random() * killImages.length);
+    const img = document.createElement("img");
+    img.src = killImages[index];
+    img.style.position = "absolute";
+    img.style.top = `${Math.random() * 80}%`;
+    img.style.left = `${Math.random() * 80}%`;
+    img.style.zIndex = 9999;
+    img.style.maxWidth = "200px";
+    img.style.pointerEvents = "none";
+    document.body.appendChild(img);
+    setTimeout(() => img.remove(), 2000);
+}
+
+
+// I just copied this from one of my other mods so yea...
+// this could probably be far smaller since only one toggle is needed lol
+const modalSettingsBody = document.querySelector('#modal-settings-body');
+
+modalSettingsBody.style.cssText = `
+  max-height: 80vh;
+  overflow-y: auto;
+`
+
+function createSectionHeader(text) {
+  const p = document.createElement('p');
+  p.className = 'modal-settings-checkbox-text';
+  p.textContent = text;
+  return p;
+}
+
+function createUIToggle(checkBoxId, textContent) {
+  if (document.getElementById(checkBoxId)) return null;
+
+  let tempUIToggleCreation = document.createElement('div');
+  tempUIToggleCreation.className = 'modal-settings-item';
+
+  let tempCheckBox = document.createElement('input');
+  tempCheckBox.type = 'checkbox';
+  tempCheckBox.id = checkBoxId;
+
+  const tempText = document.createElement('p');
+  tempText.className = 'modal-settings-checkbox-text';
+  tempText.textContent = textContent;
+
+  tempUIToggleCreation.appendChild(tempCheckBox);
+  tempUIToggleCreation.appendChild(tempText);
+
+  return { tempCheckBox, tempUIToggleCreation }
+}
+
+let settingUINodes = [];
+
+const checkBoxModHeader = createSectionHeader('Chicken\'s Client Options');
+settingUINodes.push(checkBoxModHeader);
+
+const funmodeToggle = createUIToggle('funmode-checkbox', 'Fun Mode (warning: very cringe :p)');
+const funmodeToggleDiv = funmodeToggle.tempUIToggleCreation;
+const funmodeCheckBox = funmodeToggle.tempCheckBox;
+settingUINodes.push(funmodeToggleDiv);
+
+function injectModSettingsUI({ containerSelector, findAnchor, nodes }) {
+  const container = document.querySelector(containerSelector);
+  if (!container) return false;
+
+  const anchor = findAnchor(container);
+  if (!anchor) return false;
+
+  anchor.after(...nodes);
+  return true;
+}
+
+injectModSettingsUI({ containerSelector: '#modal-settings-body', findAnchor: (container) => [...container.children].find(div => div.querySelector('input#anonPlayerNames')), nodes: settingUINodes });
+
+function updateFunMode() {
+  funModeEnabled = funmodeCheckBox.checked ? true : false;
+}
+
+funmodeCheckBox.addEventListener('change', updateFunMode);
+
+let sessionStats = {};
+let lifetimeStats = {};
+const stored = localStorage.getItem("weaponStats");
+
+if (stored) {
+    lifetimeStats = JSON.parse(stored);
+} else {
+    lifetimeStats = {}
+}
+
+function ensureWeapon(container, weaponType) {
+    if (!container[weaponType]) {
+        container[weaponType] = {
+            kills: 0,
+            ammoUsed: 0,
+        }
+    }
+}
+
+modAPI.onLocalPlayerKill(() => {
+    const weapon = modAPI.getLocalPlayerCurrentEquippedWeapon();
+
+    ensureWeapon(sessionStats, weapon.weaponType);
+    ensureWeapon(lifetimeStats, weapon.weaponType);
+    sessionStats[weapon.weaponType].kills++;
+    lifetimeStats[weapon.weaponType].kills++;
+    if (funModeEnabled) {
+        playRandomSound('kill');
+        showRandomKillImage();
+    }
+});
+
+modAPI.onLocalPlayerWeaponAmmoUse(() => {
+    const data = modAPI.getLocalPlayerWeaponAmmoUsed();
+
+    ensureWeapon(sessionStats, data.weaponType);
+    ensureWeapon(lifetimeStats, data.weaponType);
+    sessionStats[data.weaponType].ammoUsed += data.ammoUsed;
+    lifetimeStats[data.weaponType].ammoUsed += data.ammoUsed;
+});
+
+function saveLifetimeStats() {
+    localStorage.setItem(
+        "weaponStats",
+        JSON.stringify(lifetimeStats)
+    );
+}
+
+modAPI.onGameEnd(() => {
+    saveLifetimeStats();
+});
+
+modAPI.onGameStart(() => {
+    sessionStats = {};
+});
+
+modAPI.onLocalPlayerDeath(() => {
+    if (funModeEnabled) {
+        playRandomSound('death');
+    }
+    console.log('you better be working')
+})
