@@ -146,6 +146,18 @@ if (stored) {
     lifetimeStats = {}
 }
 
+lifeTimeStats = document.createElement('a');
+lifeTimeStats.className = 'footer-after';
+lifeTimeStats.style.cursor = 'pointer';
+lifeTimeStats.id = 'lifetime-stats-button';
+lifeTimeStats.textContent = 'View Lifetime Stats';
+
+lifeTimeStats.addEventListener('click', () => {
+    showLifetimeStats();
+})
+
+document.getElementById('start-bottom-middle').appendChild(lifeTimeStats);
+
 let sessionPanel;
 
 function createSessionPanel() {
@@ -183,6 +195,46 @@ function updateSessionPanel() {
 }
 
 updateSessionPanel();
+
+let modal;
+
+function showLifetimeStats() {
+    modal = document.createElement("div");
+    modal.style.position = "fixed";
+    modal.style.top = "50%";
+    modal.style.left = "50%";
+    modal.style.transform = "translate(-50%, -50%)";
+    modal.style.background = "#1e1e1e";
+    modal.style.color = "white";
+    modal.style.padding = "20px";
+    modal.style.borderRadius = "10px";
+    modal.style.zIndex = 99999;
+    modal.style.maxHeight = "70vh";
+    modal.style.overflowY = "auto";
+    modal.style.minWidth = "30vh";
+
+    let html = "<h3>Lifetime Weapon Stats</h3>";
+
+    for (const weapon in lifetimeStats) {
+        const { kills, ammoUsed } = lifetimeStats[weapon];
+
+        html += `
+            <div style="margin-bottom:10px">
+                <b>${weapon}</b><br>
+                Kills: ${kills}<br>
+                Ammo Used: ${ammoUsed}<br>
+            </div>
+        `;
+    }
+
+    html += `<button id="closeStats">Close</button>`;
+    modal.innerHTML = html;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("closeStats")
+        .addEventListener("click", () => modal.remove());
+}
 
 function ensureWeapon(container, weaponType) {
     if (!container[weaponType]) {
