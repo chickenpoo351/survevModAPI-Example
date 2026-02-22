@@ -81,30 +81,30 @@ modalSettingsBody.style.cssText = `
 `
 
 function createSectionHeader(text) {
-  const p = document.createElement('p');
-  p.className = 'modal-settings-checkbox-text';
-  p.textContent = text;
-  return p;
+    const p = document.createElement('p');
+    p.className = 'modal-settings-checkbox-text';
+    p.textContent = text;
+    return p;
 }
 
 function createUIToggle(checkBoxId, textContent) {
-  if (document.getElementById(checkBoxId)) return null;
+    if (document.getElementById(checkBoxId)) return null;
 
-  let tempUIToggleCreation = document.createElement('div');
-  tempUIToggleCreation.className = 'modal-settings-item';
+    let tempUIToggleCreation = document.createElement('div');
+    tempUIToggleCreation.className = 'modal-settings-item';
 
-  let tempCheckBox = document.createElement('input');
-  tempCheckBox.type = 'checkbox';
-  tempCheckBox.id = checkBoxId;
+    let tempCheckBox = document.createElement('input');
+    tempCheckBox.type = 'checkbox';
+    tempCheckBox.id = checkBoxId;
 
-  const tempText = document.createElement('p');
-  tempText.className = 'modal-settings-checkbox-text';
-  tempText.textContent = textContent;
+    const tempText = document.createElement('p');
+    tempText.className = 'modal-settings-checkbox-text';
+    tempText.textContent = textContent;
 
-  tempUIToggleCreation.appendChild(tempCheckBox);
-  tempUIToggleCreation.appendChild(tempText);
+    tempUIToggleCreation.appendChild(tempCheckBox);
+    tempUIToggleCreation.appendChild(tempText);
 
-  return { tempCheckBox, tempUIToggleCreation }
+    return { tempCheckBox, tempUIToggleCreation }
 }
 
 let settingUINodes = [];
@@ -118,20 +118,20 @@ const funmodeCheckBox = funmodeToggle.tempCheckBox;
 settingUINodes.push(funmodeToggleDiv);
 
 function injectModSettingsUI({ containerSelector, findAnchor, nodes }) {
-  const container = document.querySelector(containerSelector);
-  if (!container) return false;
+    const container = document.querySelector(containerSelector);
+    if (!container) return false;
 
-  const anchor = findAnchor(container);
-  if (!anchor) return false;
+    const anchor = findAnchor(container);
+    if (!anchor) return false;
 
-  anchor.after(...nodes);
-  return true;
+    anchor.after(...nodes);
+    return true;
 }
 
 injectModSettingsUI({ containerSelector: '#modal-settings-body', findAnchor: (container) => [...container.children].find(div => div.querySelector('input#anonPlayerNames')), nodes: settingUINodes });
 
 function updateFunMode() {
-  funModeEnabled = funmodeCheckBox.checked ? true : false;
+    funModeEnabled = funmodeCheckBox.checked ? true : false;
 }
 
 funmodeCheckBox.addEventListener('change', updateFunMode);
@@ -145,6 +145,44 @@ if (stored) {
 } else {
     lifetimeStats = {}
 }
+
+let sessionPanel;
+
+function createSessionPanel() {
+    sessionPanel = document.createElement("div");
+    sessionPanel.style.position = "fixed";
+    sessionPanel.style.top = "10vh";
+    sessionPanel.style.left = "10px";
+    sessionPanel.style.background = "rgba(0,0,0,0.6)";
+    sessionPanel.style.color = "white";
+    sessionPanel.style.padding = "10px";
+    sessionPanel.style.borderRadius = "8px";
+    sessionPanel.style.fontSize = "12px";
+    sessionPanel.style.zIndex = 9999;
+    sessionPanel.style.display = "none";
+    document.body.appendChild(sessionPanel);
+}
+
+createSessionPanel();
+
+function updateSessionPanel() {
+    if (!sessionPanel) return;
+
+    let html = "<b>Session Stats</b><br>";
+    let totalKills = 0;
+
+    for (const weapon in sessionStats) {
+        const { kills, ammoUsed } = sessionStats[weapon];
+        totalKills += kills;
+
+        html += `${weapon}: ${kills} Kills | ${ammoUsed} Ammo used<br>`;
+    }
+
+    html += `<br>Total: ${totalKills} Kills`;
+    sessionPanel.innerHTML = html;
+}
+
+updateSessionPanel();
 
 function ensureWeapon(container, weaponType) {
     if (!container[weaponType]) {
@@ -167,6 +205,7 @@ modAPI.onLocalPlayerKill(() => {
     ensureWeapon(lifetimeStats, weapon.weaponType);
     sessionStats[weapon.weaponType].kills++;
     lifetimeStats[weapon.weaponType].kills++;
+    updateSessionPanel();
     if (!funModeEnabled) return;
     if (killAmount > oldKillAmount) {
         playRandomSound('kill');
@@ -181,6 +220,7 @@ modAPI.onLocalPlayerWeaponAmmoUsed(() => {
     ensureWeapon(lifetimeStats, data.weaponType);
     sessionStats[data.weaponType].ammoUsed += data.ammoUsed;
     lifetimeStats[data.weaponType].ammoUsed += data.ammoUsed;
+    updateSessionPanel();
 });
 
 function saveLifetimeStats() {
@@ -193,16 +233,21 @@ function saveLifetimeStats() {
 modAPI.onGameEnd(() => {
     killAmount = 0;
     saveLifetimeStats();
+    sessionPanel.style.display = "none";
+    updateSessionPanel();
 });
 
 modAPI.onGameStart(() => {
     sessionStats = {};
-});
+    sessionPanel.style.display = "";
+    updateSessionPanel();
+})
 
 modAPI.onLocalPlayerDeath(() => {
     if (funModeEnabled) {
         playRandomSound('death');
         showDeathImage();
+        updateSessionPanel();
     }
     console.log('you better be working')
 })
